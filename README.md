@@ -4,14 +4,27 @@ PanamaMatrix is a Spring Boot and Vaadin option-pricing dashboard. It calculates
 
 ## Requirements
 
-- Java 21 or newer
+- Java 25
 - Maven (the Maven Wrapper is included)
 
 ## Run
 
 ```powershell
-$env:JAVA_HOME="C:\Path\To\JDK-21"
+$env:JAVA_HOME="C:\Path\To\JDK-25"
 .\mvnw.cmd spring-boot:run
+```
+
+Run with the Generational ZGC implementation:
+
+```powershell
+$env:JAVA_HOME="C:\Path\To\JDK-25"
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.jvmArguments="-XX:+UseZGC -XX:+ZGenerational --enable-preview --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED"
+```
+
+Run the native-math benchmark CLI:
+
+```powershell
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.arguments="--benchmark --iterations=1000000"
 ```
 
 The application starts with an in-memory H2 database and is available at `http://localhost:8080`.

@@ -19,6 +19,10 @@ public record PricingResponse(
         int quantity,
         BigDecimal fairValue,
         BigDecimal positionValue,
+        BigDecimal delta,
+        BigDecimal gamma,
+        BigDecimal vega,
+        BigDecimal theta,
         Instant pricedAt
 ) {
 }

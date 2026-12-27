@@ -208,7 +208,9 @@ public class PricingDashboardView extends VerticalLayout {
                 ));
                 latestPrice.setText(result.optionType() + " " + result.symbol() + " · " + result.pricingMethod()
                         + " · fair value "
-                        + result.fairValue().toPlainString() + " · position " + result.positionValue().toPlainString());
+                        + result.fairValue().toPlainString() + " · position " + result.positionValue().toPlainString()
+                        + " · Greeks Δ " + result.delta() + " / Γ " + result.gamma()
+                        + " / Vega " + result.vega() + " / Theta " + result.theta());
                 refreshHistory();
             } catch (IllegalArgumentException exception) {
                 Notification.show(exception.getMessage(), 4000, Notification.Position.MIDDLE);
@@ -250,6 +252,10 @@ public class PricingDashboardView extends VerticalLayout {
         historyGrid.addColumn(PricingResponse::strikePrice).setHeader("Strike").setAutoWidth(true);
         historyGrid.addColumn(PricingResponse::fairValue).setHeader("Fair value").setAutoWidth(true);
         historyGrid.addColumn(PricingResponse::positionValue).setHeader("Position value").setAutoWidth(true);
+        historyGrid.addColumn(PricingResponse::delta).setHeader("Delta").setAutoWidth(true);
+        historyGrid.addColumn(PricingResponse::gamma).setHeader("Gamma").setAutoWidth(true);
+        historyGrid.addColumn(PricingResponse::vega).setHeader("Vega").setAutoWidth(true);
+        historyGrid.addColumn(PricingResponse::theta).setHeader("Theta").setAutoWidth(true);
      
         historyGrid.setWidthFull();
     }

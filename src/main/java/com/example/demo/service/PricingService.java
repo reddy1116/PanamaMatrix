@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.time.Instant;
 
 @Service
 @Transactional
@@ -27,11 +28,16 @@ public class PricingService {
 
     private final OptionTradeRepository repository;
     private final Map<PricingMethod, PricingEngine> engines;
+    private final GreeksService greeksService;
+    private final MarketDataRingBuffer marketDataRingBuffer;
 
-    public PricingService(OptionTradeRepository repository, List<PricingEngine> engines) {
+    public PricingService(OptionTradeRepository repository, List<PricingEngine> engines, GreeksService greeksService,
+                          MarketDataRingBuffer marketDataRingBuffer) {
         this.repository = repository;
         this.engines = engines.stream().collect(Collectors.toUnmodifiableMap(PricingEngine::method,
                 Function.identity()));
+        this.greeksService = greeksService;
+        this.marketDataRingBuffer = marketDataRingBuffer;
     }
 
     public PricingResponse price(PricingRequest request) {
@@ -70,6 +76,7 @@ public class PricingService {
                 request.quantity(),
                 fairValue
         );
+        marketDataRingBuffer.publish(new MarketTick(symbol, request.spotPrice().doubleValue(), Instant.now()));
         PricingResponse response = toResponse(repository.save(trade));
         return response;
     }
@@ -124,6 +131,15 @@ public class PricingService {
     private PricingResponse toResponse(OptionTrade trade) {
         BigDecimal positionValue = trade.getFairValue().multiply(BigDecimal.valueOf(trade.getQuantity()))
                 .setScale(MONEY_SCALE, RoundingMode.HALF_UP);
+        EuropeanOption option = new EuropeanOption(
+                trade.getSpotPrice().doubleValue(),
+                trade.getStrikePrice().doubleValue(),
+                trade.getRiskFreeRate().doubleValue(),
+                trade.getVolatility().doubleValue(),
+                trade.getTimeToMaturity().doubleValue(),
+                trade.getOptionType()
+        );
+        OptionGreeks greeks = greeksService.calculate(option);
         return new PricingResponse(
                 trade.getId(),
                 trade.getSymbol(),
@@ -137,6 +153,10 @@ public class PricingService {
                 trade.getQuantity(),
                 trade.getFairValue(),
                 positionValue,
+                greeks.delta(),
+                greeks.gamma(),
+                greeks.vega(),
+                greeks.theta(),
                 trade.getPricedAt()
         );
     }
